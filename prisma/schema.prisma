@@ -280,3 +280,12 @@ model LoginAttempt {
   windowStart DateTime @default(now())
   lockedUntil DateTime?
 }
+
+model RateLimitBucket {
+  key        String   @id
+  count      Int      @default(0)
+  windowStart DateTime
+  updatedAt  DateTime @updatedAt
+
+  @@index([updatedAt])
+}

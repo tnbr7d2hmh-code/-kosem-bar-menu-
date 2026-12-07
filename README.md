@@ -2,7 +2,7 @@
 
 Next.js App Router, TypeScript, PostgreSQL and Prisma tabanlı QR menü uygulaması. Müşteri menüsü, yönetici girişi/oturum yönetimi, ürün-kategori CRUD, fiyat geçmişi, içerik-alerjen ilişkileri, masa servis çağrıları, QR PNG/SVG ve tarama sayıları PostgreSQL'de tutulur.
 
-> **Kapsam notu:** Bu ilk uygulama çalışan menü ve yönetim çekirdeğini sağlar; istenen tüm opsiyonel modüllerin tamamlandığı iddiasında değildir. Görsel dosya yükleme/depolama, e-posta ile parola sıfırlama, tam personel/yetki yönetimi, kampanya zamanlama, yedekleme/geri yükleme, Excel içe-dışa aktarma, işletme ayarları ve ayrıntılı analitik ekranları üretim öncesi tamamlanmalıdır. Bu operasyonlar, HTTPS, yedek ve geri yükleme denemeleri doğrulanmadan üretime açmayın.
+> Ürün görseli yükleme Supabase Storage gerektirir; kurulum [`DEPLOYMENT.md`](./DEPLOYMENT.md) içindedir. İşletme logosu URL olarak ayarlanır. E-posta ile parola sıfırlama, tam personel/yetki yönetimi, kampanya zamanlama, yedekleme/geri yükleme, Excel içe/dışa aktarma ve gelişmiş analitik bu sürümde yoktur.
 
 ## Gereksinimler
 
@@ -13,7 +13,7 @@ Next.js App Router, TypeScript, PostgreSQL and Prisma tabanlı QR menü uygulama
 ## Yerel kurulum (Windows PowerShell)
 
 1. PostgreSQL'de uygulamaya özel kullanıcı ve veritabanı oluşturun. Migration/çalışma zamanı için gereken en az yetkiyi verin.
-2. Bu klasörde `.env.example` dosyasını `.env` olarak kopyalayın; `DATABASE_URL`, `APP_URL`, `INITIAL_ADMIN_EMAIL` ve güçlü, benzersiz `INITIAL_ADMIN_PASSWORD` değerlerini ayarlayın. `.env` dosyasını asla kaynak kontrolüne eklemeyin.
+2. Bu klasörde `.env.example` dosyasını `.env` olarak kopyalayın; `DATABASE_URL`, `APP_URL`, `ADMIN_ROUTE_KEY`, `INITIAL_ADMIN_EMAIL` ve güçlü, benzersiz `INITIAL_ADMIN_PASSWORD` değerlerini ayarlayın. `ADMIN_ROUTE_KEY` için `node -p "require('node:crypto').randomBytes(32).toString('base64url')"` komutuyla anahtar üretin. `.env` dosyasını asla kaynak kontrolüne eklemeyin.
 3. Bağımlılıkları kurup Prisma istemcisini üretin:
 
    ```powershell
@@ -35,20 +35,21 @@ Next.js App Router, TypeScript, PostgreSQL and Prisma tabanlı QR menü uygulama
    npm run dev
    ```
 
-   Müşteri menüsü: `http://localhost:3000/` · Yönetici girişi: `http://localhost:3000/admin/login` · Panel: `http://localhost:3000/admin`.
+   Müşteri menüsü: `http://localhost:3000/` · Admin girişi: `http://localhost:3000/<ADMIN_ROUTE_KEY>/login`. Yerel geliştirme için üretilen anahtarı `.env.local` içinde saklayın.
 
    Aynı Wi-Fi ağındaki telefonlardan denemek için PowerShell'de `powershell -ExecutionPolicy Bypass -File .\start-lan.ps1` çalıştırın. Script, bilgisayarın yerel ağ adresini seçer ve uygulamayı 3100 portunda başlatır; adresi `ipconfig` çıktısındaki IPv4 adresiyle `http://<IPv4>:3100` olarak açın. Bu yalnızca aynı yerel ağda çalışır; genel internet/üretim yayını değildir.
 
 Üretimde migration dosyalarını kaynak kontrolüne alın ve dağıtım sırasında `npm run db:deploy` kullanın; production veritabanında `migrate dev` çalıştırmayın.
 
-## İnternetten ücretsiz erişim (Render + Neon)
+## Yayına alma
 
-Render Blueprint ve adımlar [`RENDER.md`](./RENDER.md) dosyasındadır. Ücretsiz Render web servisi boşta kalınca uykuya geçer; ilk istek yavaş olabilir, bu yüzden daima açık ticari hizmet değildir. Vercel alternatifi için [`DEPLOYMENT.md`](./DEPLOYMENT.md) dosyasına bakın. Gizli anahtarları veya hesap parolalarını herkese açık paylaşmayın.
+Vercel + Supabase kurulumu ve test adımları [`DEPLOYMENT.md`](./DEPLOYMENT.md) dosyasındadır. Render alternatifi için [`RENDER.md`](./RENDER.md) dosyasına bakın. Gizli anahtarları veya hesap parolalarını herkese açık paylaşmayın.
 
 ## Güvenlik ve işletim
 
 - Parolalar bcrypt ile (12 tur) hashlenir. Oturumda rastgele opak token kullanılır; veritabanında SHA-256 özeti tutulur. Çerezler HTTP-only, production'da Secure ve SameSite=Strict'tir.
 - Yazma API'leri oturum, rol izni, şema doğrulama ve aynı-origin denetimi gerektirir. Başarısız giriş sınırı PostgreSQL'de tutulur. Üretimde HTTPS ve kanonik HTTPS `APP_URL` kullanın.
+- Admin sayfaları `ADMIN_ROUTE_KEY` ile oluşturulan gizli URL altında çalışır. Admin API'leri PostgreSQL üzerinde IP bazlı istek sınırlandırması uygular.
 - Güvenilir proxy yapılandırın; `x-real-ip` istemci tarafından taklit edilememelidir. DB erişimini kısıtlayın, gizli değerleri döndürün ve şifreli otomatik PostgreSQL yedeklerini/geri yükleme tatbikatlarını yapılandırın.
 - Müşteri ekranında yalnızca aktif ve silinmemiş ürünler gösterilir. Alerjen verisi girilmemişse “doğrulanmadı” bilgisi gösterilir; alerjensiz olduğu varsayılmaz.
 

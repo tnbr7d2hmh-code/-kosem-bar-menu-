@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { getAdminPath } from "@/lib/admin-path";
 
 const COOKIE_NAME = "bar_session";
 const SESSION_DAYS = 7;
@@ -24,7 +25,7 @@ export async function currentUser() {
 
 export async function requireUser() {
   const user = await currentUser();
-  if (!user) redirect("/admin/login");
+  if (!user) redirect(`${getAdminPath()}/login`);
   return user;
 }
 

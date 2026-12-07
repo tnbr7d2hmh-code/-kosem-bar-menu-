@@ -4,6 +4,7 @@ import { z } from "zod";
 import { createHash } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { createSession } from "@/lib/auth";
+import { checkRequestLimit } from "@/lib/rate-limit";
 
 const inputSchema = z.object({ identifier: z.string().trim().min(1).max(254), password: z.string().min(1).max(200) });
 const keyFor = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -12,9 +13,20 @@ const dummyPasswordHash = bcrypt.hashSync("invalid-login-comparison-only", 12);
 export async function POST(request: NextRequest) {
   const origin = request.headers.get("origin");
   const expected = process.env.APP_URL ?? request.nextUrl.origin;
-  const requestOrigin = request.nextUrl.origin;
-  const allowedDevelopmentOrigin = process.env.NODE_ENV !== "production" && origin === requestOrigin;
-  if (!origin || (new URL(origin).origin !== expected && !allowedDevelopmentOrigin)) return NextResponse.json({ error: "İstek kaynağı doğrulanamadı." }, { status: 403 });
+  let originUrl: URL | null = null;
+  try {
+    originUrl = origin ? new URL(origin) : null;
+  } catch {
+    return NextResponse.json({ error: "İstek kaynağı doğrulanamadı." }, { status: 403 });
+  }
+  const allowedDevelopmentOrigin =
+    process.env.NODE_ENV !== "production" &&
+    Boolean(originUrl && (originUrl.protocol === "http:" || originUrl.protocol === "https:"));
+  if (!originUrl || (originUrl.origin !== expected && !allowedDevelopmentOrigin)) {
+    return NextResponse.json({ error: "İstek kaynağı doğrulanamadı." }, { status: 403 });
+  }
+  const limited = await checkRequestLimit(request, "admin-login", 10);
+  if (limited) return limited;
   const parsed = inputSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Kullanıcı adı/e-posta veya parola biçimi geçersiz." }, { status: 400 });
   const loginId = parsed.data.identifier.toLowerCase();

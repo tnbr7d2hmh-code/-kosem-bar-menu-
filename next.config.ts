@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  allowedDevOrigins: ["192.168.1.104", "*.loca.lt", "*.trycloudflare.com"],
   async headers() {
     const headers = [
       { key: "X-Content-Type-Options", value: "nosniff" },

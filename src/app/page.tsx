@@ -1,5 +1,6 @@
 import { MenuClient } from "@/components/MenuClient";
 import { prisma } from "@/lib/prisma";
+import { getAdminPath } from "@/lib/admin-path";
 
 export const dynamic = "force-dynamic";
 
@@ -13,13 +14,22 @@ async function loadMenu(params: SearchParams, locale: "tr" | "en") {
   ]);
   if (params.table && qr) await prisma.qRCode.update({ where: { id: qr.id }, data: { scans: { increment: 1 } } });
   await prisma.menuView.create({ data: { locale, tableId: qr?.tableId ?? null } });
-  const businessData = business?.value as { name?: string; description?: string } | undefined;
+  const businessData = business?.value as { name?: string; description?: string; logoUrl?: string; phone?: string; email?: string; website?: string; instagram?: string; facebook?: string; tiktok?: string } | undefined;
   const menuData = menu?.value as { isOpen?: boolean } | undefined;
   return {
     categories,
     products: products.map((product) => ({ ...product, price: product.price.toString(), salePrice: product.salePrice?.toString() ?? null, abv: product.abv?.toString() ?? null })),
     businessName: businessData?.name ?? "Köşem Bar",
     description: businessData?.description ?? "",
+    logoUrl: businessData?.logoUrl,
+    contacts: {
+      phone: businessData?.phone,
+      email: businessData?.email,
+      website: businessData?.website,
+      instagram: businessData?.instagram,
+      facebook: businessData?.facebook,
+      tiktok: businessData?.tiktok,
+    },
     tableToken: qr?.tableId ? params.table! : null,
     closed: menuData?.isOpen === false,
   };
@@ -34,5 +44,5 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
   } catch {
     console.error("The customer menu could not load because the database is unavailable.");
   }
-  return <MenuClient businessName={menu?.businessName ?? "Köşem Bar"} description={menu?.description ?? ""} categories={menu?.categories ?? []} products={menu?.products ?? []} language={locale} tableToken={menu?.tableToken ?? null} closed={menu?.closed ?? false} connectionError={!menu} />;
+  return <MenuClient adminPath={getAdminPath()} businessName={menu?.businessName ?? "Köşem Bar"} description={menu?.description ?? ""} logoUrl={menu?.logoUrl} contacts={menu?.contacts ?? {}} categories={menu?.categories ?? []} products={menu?.products ?? []} language={locale} tableToken={menu?.tableToken ?? null} closed={menu?.closed ?? false} connectionError={!menu} />;
 }

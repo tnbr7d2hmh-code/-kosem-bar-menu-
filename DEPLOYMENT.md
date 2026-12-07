@@ -1,49 +1,71 @@
-# Kalıcı yayın: Vercel + Neon PostgreSQL
+# Vercel + Supabase kurulum ve test rehberi
 
-Bu proje Vercel üzerinde Next.js uygulaması, Neon üzerinde yönetilen PostgreSQL kullanacak şekilde yapılandırılmıştır. Vercel'in `*.vercel.app` adresi özel alan adı olmadan da kullanılabilir. Bu işlem mevcut yerel PostgreSQL veritabanını internete açmaz veya yerel verileri otomatik olarak kopyalamaz.
+Bu projede uygulama Vercel'de, PostgreSQL veritabanı Supabase'te çalışır. Kendi hesabınızı ve kart/ödeme adımlarını yalnızca ilgili servislerin resmi panellerinde tamamlayın. Veritabanı şifresini veya Vercel anahtarlarını herkese açık depoya eklemeyin.
 
-## Yayın öncesi önemli durum
+## 1. Supabase projesini oluşturun
 
-Mevcut menü/yönetim çekirdeği yayına alınabilir; ancak ürün görseli yükleme, e-posta ile parola sıfırlama, tam personel/yetki ekranları, yedekleme ve geri yükleme, Excel içe/dışa aktarma ve gelişmiş analitik tamamlanmış değildir. Ürün ve fiyatlar gerçek verilerle doldurulmalıdır. İşletme için tam üretim kullanımı öncesinde bu kapsam ve yedekleme gereksinimleri ayrıca tamamlanıp test edilmelidir.
+1. [Supabase](https://supabase.com/)'ta oturum açıp **New project** seçin.
+2. Bir organizasyon, proje adı ve veritabanı parolası belirleyin. Parolayı parola yöneticinize kaydedin.
+3. Bölgeyi Vercel'e yakın seçin; proje oluşturma işlemi tamamlanana kadar bekleyin.
+4. Proje içinden **Connect** (veya **Project Settings → Database**) sayfasını açın ve PostgreSQL bağlantı bilgilerini bulun.
+5. Uygulama bağlantısı olarak **Transaction pooler** bağlantısını, migration bağlantısı için **Direct connection** adresini kullanın. Direct bağlantı ortamınızda çalışmıyorsa Supabase'in **Session pooler** bağlantısını `DIRECT_URL` için seçin. Her iki adresin de parola içerdiğini unutmayın.
+6. **Storage → New bucket** bölümünden `product-images` adında bucket oluşturup **Public bucket** seçeneğini etkinleştirin. Bucket'ın herkese açık olması yalnızca yüklenen menü görsellerinin okunabilmesini sağlar; uygulama yüklemeleri admin oturumu ve sunucu anahtarıyla sınırlar.
+7. **Project Settings → API** bölümünden Project URL ve `service_role` secret anahtarını alın. Secret anahtarı yalnızca sunucu tarafında kullanılacak; tarayıcıya veya herkese açık depoya koymayın.
 
-## 1. Özel GitHub deposu oluşturun
+## 2. Projeyi özel GitHub deposuna aktarın
 
-1. Kendi GitHub hesabınızda **private** bir depo oluşturun.
-2. Bu proje klasöründeki kaynak kodunu kendi deponuza yükleyin. `.env`, `.env.production.local`, yerel veritabanı klasörü ve parolalar depoya eklenmemelidir. `.gitignore` bu yerel dosyaları dışarıda bırakır.
-3. Vercel hesabınızı bu özel depoya bağlayın. Vercel ve GitHub hesapları size ait olsun; hiçbir hesap parolasını veya erişim token'ını başka kişilere göndermeyin.
+1. GitHub'da kendi hesabınız altında **private** depo oluşturun.
+2. Proje kaynaklarını bu depoya yükleyin. `.env`, `.env.local`, `.env.production.local`, yerel veritabanı dosyaları ve parolalar depoya eklenmemelidir; `.gitignore` bunları dışarıda bırakır.
+3. İlk defa parola oluşturuyorsanız üretim için farklı, benzersiz ve en az 14 karakterli bir değer kullanın. Local geliştirme parolanızı üretimde tekrar kullanmayın.
 
-## 2. Neon PostgreSQL oluşturun
+## 3. Vercel projesini ve environment variables'ı hazırlayın
 
-1. Neon hesabınızda yeni bir PostgreSQL projesi oluşturun.
-2. Neon'dan iki bağlantı adresi alın:
-   - `DATABASE_URL`: uygulamanın çalışma zamanı için **pooled** bağlantı.
-   - `DIRECT_URL`: migration işlemleri için **doğrudan (pooled olmayan)** bağlantı.
-3. Bağlantı adreslerini Vercel projesinin Environment Variables bölümünde yalnızca **Production** ortamına ekleyin. Değerleri sohbet, kaynak kodu veya herkese açık depoya koymayın.
-
-## 3. Vercel projesi ve ortam değişkenleri
-
-Vercel'de depoyu import edin; proje adını `kosem-bar-menu` seçin (adres müsait değilse Vercel'in gösterdiği başka adı kullanın). Build command alanına `npm run vercel-build` girin. Bu komut üretim migration'larını uygular, eksik başlangıç yöneticisini/kategorileri idempotent biçimde oluşturur ve Next.js production build çalıştırır. Sonraki deploy'larda var olan yönetici parolası değiştirilmez; initial parola değişkenlerini ilk başarılı deploy sonrasında Vercel'den kaldırabilirsiniz. Aşağıdaki değişkenleri **Production** ortamına ilk deploy'dan önce tanımlayın:
+1. [Vercel](https://vercel.com/)'de **Add New → Project** ile GitHub deposunu import edin.
+2. **Build Command** değerini `npm run vercel-build` olarak ayarlayın. Install ve Output ayarlarını varsayılan bırakabilirsiniz.
+3. **Settings → Environment Variables** bölümünde aşağıdaki değişkenleri **Production**, **Preview** ve **Development** ortamları için ekleyin. Preview/Development için ayrı veritabanı kullanmanız önerilir.
 
 | Değişken | Değer |
 | --- | --- |
-| `DATABASE_URL` | Neon pooled PostgreSQL bağlantısı |
-| `DIRECT_URL` | Neon direct PostgreSQL bağlantısı |
-| `INITIAL_ADMIN_EMAIL` | İlk yönetici için size ait e-posta |
-| `INITIAL_ADMIN_PASSWORD` | Benzersiz, güçlü ve en az 12 karakterli üretim parolası |
+| `DATABASE_URL` | Supabase Transaction pooler PostgreSQL URL'si |
+| `DIRECT_URL` | Supabase Direct URL veya Session pooler URL'si |
+| `INITIAL_ADMIN_EMAIL` | İlk yöneticiye ait e-posta |
+| `INITIAL_ADMIN_PASSWORD` | Benzersiz, güçlü, en az 14 karakterli parola |
+| `ADMIN_ROUTE_KEY` | Aşağıdaki komutla üretilen gizli, URL-safe rastgele anahtar |
+| `SUPABASE_URL` | Supabase Project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | Sunucu tarafında saklanan `service_role` secret anahtarı |
 
-Vercel proje adı ve alan adı oluştuktan sonra `APP_URL` değişkenini `https://<proje>.vercel.app` olarak, sondaki `/` olmadan ekleyip yeniden deploy edin. Bu, girişin kaynak kontrolünü ve QR bağlantılarını kanonik production adresinde tutar.
+PowerShell veya terminalde admin yolu için ayrı bir anahtar üretin:
 
-## 4. Production veritabanı ve ilk yönetici
+```powershell
+node -p "require('node:crypto').randomBytes(32).toString('base64url')"
+```
 
-Build command `npm run vercel-build` olarak ayarlandığında migration, ilk yönetici seed'i ve Next.js build'i Vercel deployment sırasında çalışır. `INITIAL_ADMIN_EMAIL` ve `INITIAL_ADMIN_PASSWORD` değerleri yalnızca Vercel Production Environment Variables alanına girilir; ilk başarılı deployment sonrası bu iki değişkeni kaldırıp yeniden deploy edin. Başlangıç kullanıcı adı `admin` olur. İlk yönetici oluşturulduktan sonra sonraki seed/build işlemleri parolayı değiştirmez. Üretim parolasını yerel/demo parolasından farklı ve benzersiz seçin; kimseyle paylaşmayın.
+Komutun çıktısını Vercel'de `ADMIN_ROUTE_KEY` değeri olarak kaydedin. Bu değer uygulama koduna veya GitHub'a eklenmez. Vercel'de üretilen `*.vercel.app` alan adını gördükten sonra `APP_URL` değişkenini `https://<proje-adı>.vercel.app` şeklinde girin (sonunda `/` olmasın). Ortam değişkeni değiştirdikten sonra yeniden deploy edin.
 
-## 5. Kontrol listesi
+## 4. İlk deploy ve veritabanı kurulumu
 
-- Müşteri menüsü: `https://<proje>.vercel.app/`
-- Yönetici girişi: `https://<proje>.vercel.app/admin/login`
-- Production'da admin kullanıcı adı ve güçlü üretim parolasıyla giriş yapın.
-- Ürünün, kategorinin ve fiyatın veritabanında kaydedildiğini doğrulayın.
+1. Supabase'te **Database → Migrations** gerektiren bir manuel işlem yoktur; migration'lar uygulamanın build adımında uygulanır.
+2. Vercel'den **Deploy** başlatın. `npm run vercel-build`, `prisma migrate deploy` ile tabloları oluşturur, eksik başlangıç yöneticisini/kategorileri seed eder ve Next.js production build alır.
+3. Deployment **Ready** olduktan sonra Vercel'deki gizli anahtarla admin giriş adresini açın:
+   `https://<proje-adı>.vercel.app/<ADMIN_ROUTE_KEY>/login`
+4. İlk yönetici e-posta/parolasıyla giriş yapın. Girişten sonra Vercel'den `INITIAL_ADMIN_EMAIL` ve `INITIAL_ADMIN_PASSWORD` değerlerini kaldırıp yeniden deploy edin. Yönetici parolasını sonraki seed'ler değiştirmez.
+5. Müşteri menüsü `https://<proje-adı>.vercel.app/` adresindedir. Admin girişinde public `/admin` adresi kullanılmaz; yanlış veya eksik anahtar 404 döner.
+
+## 5. Yayın sonrası deneme listesi
+
+- Menü ana sayfasını masaüstü ve telefonda açın; dil düğmesini ve kategori carousel'ini parmakla/yatay kaydırmayla deneyin.
+- Admin panelinde ürün ve kategori oluşturup sayfayı yenileyin; kayıtların Supabase'te kaldığını doğrulayın.
+- Ürün eklerken JPG, PNG veya WebP dosyası seçin (en fazla 4 MB); kayıttan sonra görselin menüde göründüğünü doğrulayın. Bunun için `product-images` bucket'ı ve iki Supabase Storage değişkeni tanımlı olmalıdır.
+- **İşletme ayarları** sekmesinden işletme adını, açıklamasını, logo HTTPS URL'sini, telefon/e-posta/web/sosyal bağlantılarını kaydedin. Müşteri menüsündeki başlık ve footer'ı yenileyip doğrulayın.
+- Doğru admin yolu ve parolayla giriş yapın; `/admin` ve yanlış anahtarın 404 verdiğini kontrol edin.
+- `/api/admin/...` admin API isteğini hızlıca tekrarlayın; dakikada 120 isteği aşınca `429` yanıtı ve `Retry-After` başlığı beklenir. Admin login isteği için ayrı sınır dakikada 10'dur.
 - QR kodun production `APP_URL` alan adına yönlendiğini test edin.
-- Neon yedekleme/geri yükleme politikasını ve işletme sahibinin erişim kurtarma yöntemini doğrulayın.
+- Supabase yedekleme planınızı, veritabanı parola erişimini ve yönetici hesabı kurtarma yöntemini doğrulayın.
 
-Vercel/Neon hesabı, özel GitHub deposu ve production değişkenleri hesap sahibince kurulmadan buradan herkese açık URL üretilemez. Yayın sonrası verilen URL hesap panelinizde görünür; bu projede şu anda özel alan adı tanımlı değildir.
+## Önemli
+
+- `ADMIN_ROUTE_KEY`, parola yerine geçmez; yalnızca giriş sayfasının yolunu gizler. Anahtarı güvenli yerde saklayın. Sızarsa yeni rastgele anahtar üretip Vercel'e girin ve yeniden deploy edin.
+- Ürün fotoğrafları admin panelinden Supabase Storage'a yüklenir (JPG/PNG/WebP, 4 MB sınırı). İşletme logosu URL olarak ayarlanır; logoyu Supabase Storage'a yükleyip herkese açık görsel URL'sini kullanabilirsiniz.
+- `SUPABASE_SERVICE_ROLE_KEY` sunucu sırrıdır. `NEXT_PUBLIC_` öneki kullanmayın; Vercel'e yalnızca Environment Variables olarak ekleyin.
+- Mevcut yerel veriler Supabase'e kendiliğinden kopyalanmaz. Gerçek menü verilerini production admin panelinden girin veya önce ayrı, doğrulanmış bir veri aktarımı planlayın.
+- Migration'ları production'da `npm run db:deploy`/`prisma migrate deploy` ile uygulayın; `prisma migrate dev` kullanmayın.

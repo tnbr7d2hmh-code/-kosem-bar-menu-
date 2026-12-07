@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { currentUser, endSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { checkRequestLimit } from "@/lib/rate-limit";
+import { isAllowedRequestOrigin } from "@/lib/request-origin";
 
 export async function POST(request: NextRequest) {
-  const origin = request.headers.get("origin");
-  if (!origin || new URL(origin).origin !== (process.env.APP_URL ?? request.nextUrl.origin)) return NextResponse.json({ error: "İstek kaynağı doğrulanamadı." }, { status: 403 });
+  const limited = await checkRequestLimit(request, "admin-api", 120);
+  if (limited) return limited;
+  if (!isAllowedRequestOrigin(request)) return NextResponse.json({ error: "İstek kaynağı doğrulanamadı." }, { status: 403 });
   const user = await currentUser();
   await endSession();
   if (user) await prisma.auditLog.create({ data: { userId: user.id, action: "LOGOUT", entity: "User", entityId: user.id } });
