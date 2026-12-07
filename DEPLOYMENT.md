@@ -22,35 +22,20 @@ Mevcut menü/yönetim çekirdeği yayına alınabilir; ancak ürün görseli yü
 
 ## 3. Vercel projesi ve ortam değişkenleri
 
-Vercel'de depoyu import edin ve Next.js projesi olarak varsayılan ayarlarla yayınlayın. Build komutu `npm run build` olmalıdır. Aşağıdaki değişkenleri **Production** ortamına tanımlayın:
+Vercel'de depoyu import edin; proje adını `kosem-bar-menu` seçin (adres müsait değilse Vercel'in gösterdiği başka adı kullanın). Build command alanına `npm run vercel-build` girin. Bu komut üretim migration'larını uygular, eksik başlangıç yöneticisini/kategorileri idempotent biçimde oluşturur ve Next.js production build çalıştırır. Sonraki deploy'larda var olan yönetici parolası değiştirilmez; initial parola değişkenlerini ilk başarılı deploy sonrasında Vercel'den kaldırabilirsiniz. Aşağıdaki değişkenleri **Production** ortamına ilk deploy'dan önce tanımlayın:
 
 | Değişken | Değer |
 | --- | --- |
 | `DATABASE_URL` | Neon pooled PostgreSQL bağlantısı |
 | `DIRECT_URL` | Neon direct PostgreSQL bağlantısı |
-| `APP_URL` | İlk yayından sonra Vercel'in verdiği tam `https://<proje>.vercel.app` adresi; sonundaki `/` olmadan |
+| `INITIAL_ADMIN_EMAIL` | İlk yönetici için size ait e-posta |
+| `INITIAL_ADMIN_PASSWORD` | Benzersiz, güçlü ve en az 12 karakterli üretim parolası |
 
-`APP_URL` ilk yayın için henüz bilinmiyorsa ilk deployment'ı hazırlık amaçlı yapın; ardından Vercel alan adını `APP_URL` olarak kaydedip yeniden deploy edin. Yönetici girişi ve QR bağlantıları bu kanonik adrese göre doğrulanır.
+Vercel proje adı ve alan adı oluştuktan sonra `APP_URL` değişkenini `https://<proje>.vercel.app` olarak, sondaki `/` olmadan ekleyip yeniden deploy edin. Bu, girişin kaynak kontrolünü ve QR bağlantılarını kanonik production adresinde tutar.
 
-## 4. Production migration ve ilk yönetici
+## 4. Production veritabanı ve ilk yönetici
 
-İlk deployment'tan sonra Vercel CLI ile production ortam değişkenlerini proje klasöründe güvenli bir yerel dosyaya alın:
-
-```powershell
-npx vercel link
-npx vercel env pull .env.production.local --environment production
-```
-
-Ardından production şemasını uygulayıp ilk yönetici ve başlangıç kategorilerini oluşturun:
-
-```powershell
-npm run db:deploy:production
-npm run db:seed:production
-```
-
-İlk seed için `INITIAL_ADMIN_EMAIL` ve size özel, güçlü `INITIAL_ADMIN_PASSWORD` değerleri Vercel Production Environment Variables içinde tanımlanmış olmalıdır. Başlangıç yönetici kullanıcı adı `admin` olur. İlk yönetici kurulduktan sonra bu iki başlangıç değişkenini Vercel'den kaldırın ve yeniden deploy edin. Üretim parolasını yerel/demo parolasından farklı seçin; kimseyle paylaşmayın. İlk kurulum tamamlandıktan sonra parolayı değiştirmek için proje sahibinin güvenli ortamında yeni `INITIAL_ADMIN_PASSWORD` ile `npm run db:admin-password` çalıştırılması gerekir; komut mevcut oturumları iptal eder.
-
-> `.env.production.local` gizli bağlantı bilgileri içerir. Depoya eklemeyin veya paylaşmayın; işlem tamamlandığında yerel kopyayı güvenli biçimde kaldırın. Windows'ta bu dosyayı silmeden önce içindeki değerlerin başka yerde güvenli tutulduğunu doğrulayın.
+Build command `npm run vercel-build` olarak ayarlandığında migration, ilk yönetici seed'i ve Next.js build'i Vercel deployment sırasında çalışır. `INITIAL_ADMIN_EMAIL` ve `INITIAL_ADMIN_PASSWORD` değerleri yalnızca Vercel Production Environment Variables alanına girilir; ilk başarılı deployment sonrası bu iki değişkeni kaldırıp yeniden deploy edin. Başlangıç kullanıcı adı `admin` olur. İlk yönetici oluşturulduktan sonra sonraki seed/build işlemleri parolayı değiştirmez. Üretim parolasını yerel/demo parolasından farklı ve benzersiz seçin; kimseyle paylaşmayın.
 
 ## 5. Kontrol listesi
 

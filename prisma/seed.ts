@@ -11,28 +11,53 @@ const categories = [
 ];
 
 async function main() {
-  const email = process.env.INITIAL_ADMIN_EMAIL?.trim().toLowerCase();
-  const password = process.env.INITIAL_ADMIN_PASSWORD;
-  if (!email || !password || password.length < 12) {
-    throw new Error("Set INITIAL_ADMIN_EMAIL and a unique INITIAL_ADMIN_PASSWORD (at least 12 characters) before seeding.");
+  const existingAdmin = await prisma.user.findUnique({ where: { username: "admin" } });
+  if (existingAdmin && existingAdmin.role !== RoleName.SUPER_ADMIN) {
+    throw new Error("The reserved admin username belongs to a non-super-admin account.");
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("INITIAL_ADMIN_EMAIL is invalid.");
-  const existing = await prisma.user.findUnique({ where: { email } });
-  if (existing) throw new Error("That admin email already exists; seed will not overwrite existing credentials.");
+
+  let adminToCreate: { email: string; password: string } | undefined;
+  if (!existingAdmin) {
+    const email = process.env.INITIAL_ADMIN_EMAIL?.trim().toLowerCase();
+    const password = process.env.INITIAL_ADMIN_PASSWORD;
+    if (!email || !password || password.length < 12) {
+      throw new Error("Set INITIAL_ADMIN_EMAIL and a unique INITIAL_ADMIN_PASSWORD (at least 12 characters) before first deployment.");
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("INITIAL_ADMIN_EMAIL is invalid.");
+    if (await prisma.user.findUnique({ where: { email } })) {
+      throw new Error("That admin email already exists; seed will not overwrite existing credentials.");
+    }
+    adminToCreate = { email, password };
+  }
 
   await prisma.$transaction(async (tx) => {
-    await tx.user.create({ data: { email, username: "admin", name: "Super Admin", role: RoleName.SUPER_ADMIN, passwordHash: await bcrypt.hash(password, 12) } });
+    if (adminToCreate) {
+      await tx.user.create({ data: { email: adminToCreate.email, username: "admin", name: "Super Admin", role: RoleName.SUPER_ADMIN, passwordHash: await bcrypt.hash(adminToCreate.password, 12) } });
+    }
     for (const [slug, tr, en] of categories) {
-      await tx.category.create({ data: { slug, translations: { create: [{ locale: "tr", name: tr }, { locale: "en", name: en }] } } });
+      const category = await tx.category.upsert({
+        where: { slug },
+        create: { slug, translations: { create: [{ locale: "tr", name: tr }, { locale: "en", name: en }] } },
+        update: {},
+      });
+      for (const [locale, name] of [["tr", tr], ["en", en]]) {
+        await tx.categoryTranslation.upsert({
+          where: { categoryId_locale: { categoryId: category.id, locale } },
+          create: { categoryId: category.id, locale, name },
+          update: { name },
+        });
+      }
     }
     await tx.allergen.createMany({ data: allergens.map((code) => ({ code })), skipDuplicates: true });
     await tx.setting.createMany({ data: [
       { key: "business", value: { name: "Köşem Bar", description: "İyi içkiler, güzel anlar." } },
       { key: "menu", value: { isOpen: true, defaultLocale: "tr", supportedLocales: ["tr", "en"], currency: "TRY" } },
-    ] });
-    await tx.qRCode.create({ data: { token: randomBytes(32).toString("base64url") } });
+    ], skipDuplicates: true });
+    if (!(await tx.qRCode.findFirst())) {
+      await tx.qRCode.create({ data: { token: randomBytes(32).toString("base64url") } });
+    }
   });
-  console.log(`Created initial administrator ${email} and ${categories.length} categories.`);
+  console.log(`${adminToCreate ? "Created initial administrator" : "Administrator already exists"}; ensured ${categories.length} categories and menu defaults.`);
 }
 
 main().catch((error: unknown) => { console.error(error); process.exitCode = 1; }).finally(async () => prisma.$disconnect());
