@@ -1,0 +1,282 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum RoleName {
+  SUPER_ADMIN
+  ADMIN
+  MENU_MANAGER
+  PRICE_MANAGER
+  STAFF
+}
+
+enum CallStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+}
+
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  username     String?       @unique
+  name         String
+  passwordHash String
+  role         RoleName      @default(STAFF)
+  active       Boolean       @default(true)
+  failedLogins Int           @default(0)
+  lockedUntil  DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  sessions     Session[]
+  auditLogs    AuditLog[]
+  priceChanges PriceHistory[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, expiresAt])
+}
+
+model Category {
+  id          String                @id @default(cuid())
+  slug        String                @unique
+  imageUrl    String?
+  description String?
+  active      Boolean               @default(true)
+  sortOrder   Int                   @default(0)
+  parentId    String?
+  deletedAt   DateTime?
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+  parent      Category?             @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children    Category[]            @relation("CategoryTree")
+  translations CategoryTranslation[]
+  products    Product[]
+  @@index([active, sortOrder])
+  @@index([parentId])
+}
+
+model CategoryTranslation {
+  id          String   @id @default(cuid())
+  categoryId  String
+  locale      String
+  name        String
+  description String?
+  category    Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  @@unique([categoryId, locale])
+}
+
+model Product {
+  id            String                @id @default(cuid())
+  categoryId    String
+  price         Decimal               @db.Decimal(10, 2)
+  salePrice     Decimal?              @db.Decimal(10, 2)
+  currency      String                @default("TRY")
+  imageUrl      String?
+  active        Boolean               @default(true)
+  available     Boolean               @default(true)
+  featured      Boolean               @default(false)
+  isNew         Boolean               @default(false)
+  sortOrder     Int                   @default(0)
+  abv           Decimal?              @db.Decimal(5, 2)
+  volumeMl      Int?
+  calories      Int?
+  tasteProfile  String?
+  serving       String?
+  origin        String?
+  crossContact  String?
+  vegan         Boolean               @default(false)
+  vegetarian    Boolean               @default(false)
+  nonAlcoholic  Boolean               @default(false)
+  deletedAt     DateTime?
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+  category      Category              @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  translations ProductTranslation[]
+  images        ProductImage[]
+  ingredients   ProductIngredient[]
+  allergens     ProductAllergen[]
+  priceHistory  PriceHistory[]
+  views         ProductView[]
+  campaigns     CampaignProduct[]
+  @@index([categoryId, active, sortOrder])
+  @@index([active, available, deletedAt])
+}
+
+model ProductTranslation {
+  id          String  @id @default(cuid())
+  productId   String
+  locale      String
+  name        String
+  shortDescription String?
+  description String?
+  product     Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  @@unique([productId, locale])
+  @@index([locale, name])
+}
+
+model ProductImage {
+  id        String  @id @default(cuid())
+  productId String
+  url       String
+  alt       String?
+  sortOrder Int     @default(0)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
+model Ingredient {
+  id        String              @id @default(cuid())
+  name      String              @unique
+  products  ProductIngredient[]
+}
+
+model ProductIngredient {
+  productId    String
+  ingredientId String
+  sortOrder    Int        @default(0)
+  product      Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+  @@id([productId, ingredientId])
+}
+
+model Allergen {
+  id       String           @id @default(cuid())
+  code     String           @unique
+  products ProductAllergen[]
+}
+
+model ProductAllergen {
+  productId  String
+  allergenId String
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  allergen   Allergen @relation(fields: [allergenId], references: [id], onDelete: Cascade)
+  @@id([productId, allergenId])
+}
+
+model DiningTable {
+  id        String   @id @default(cuid())
+  label     String   @unique
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  qrCode    QRCode?
+  calls     StaffCall[]
+}
+
+model QRCode {
+  id        String      @id @default(cuid())
+  token     String      @unique
+  tableId   String?     @unique
+  scans     Int         @default(0)
+  createdAt DateTime    @default(now())
+  table     DiningTable? @relation(fields: [tableId], references: [id], onDelete: Cascade)
+}
+
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model Campaign {
+  id        String            @id @default(cuid())
+  title     String
+  startsAt  DateTime?
+  endsAt    DateTime?
+  active    Boolean           @default(true)
+  products  CampaignProduct[]
+}
+
+model CampaignProduct {
+  campaignId String
+  productId  String
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  @@id([campaignId, productId])
+}
+
+model PriceHistory {
+  id         String   @id @default(cuid())
+  productId  String
+  userId     String
+  oldPrice   Decimal  @db.Decimal(10, 2)
+  newPrice   Decimal  @db.Decimal(10, 2)
+  oldSalePrice Decimal? @db.Decimal(10, 2)
+  newSalePrice Decimal? @db.Decimal(10, 2)
+  changedAt  DateTime @default(now())
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  @@index([productId, changedAt])
+}
+
+model MenuView {
+  id        String   @id @default(cuid())
+  locale    String
+  tableId   String?
+  viewedAt  DateTime @default(now())
+  @@index([viewedAt])
+}
+
+model ProductView {
+  id        String   @id @default(cuid())
+  productId String
+  viewedAt  DateTime @default(now())
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  @@index([productId, viewedAt])
+}
+
+model StaffCall {
+  id        String     @id @default(cuid())
+  tableId   String
+  status    CallStatus @default(PENDING)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  table     DiningTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  @@index([status, createdAt])
+}
+
+model Feedback {
+  id        String   @id @default(cuid())
+  rating    Int
+  message   String?
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  action    String
+  entity    String
+  entityId  String?
+  details   Json?
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  @@index([createdAt])
+  @@index([userId, createdAt])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  email     String
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+  @@index([email, expiresAt])
+}
+
+model LoginAttempt {
+  identifier String   @id
+  failures   Int      @default(0)
+  windowStart DateTime @default(now())
+  lockedUntil DateTime?
+}
