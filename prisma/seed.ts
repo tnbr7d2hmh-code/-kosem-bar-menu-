@@ -44,7 +44,7 @@ async function main() {
         await tx.categoryTranslation.upsert({
           where: { categoryId_locale: { categoryId: category.id, locale } },
           create: { categoryId: category.id, locale, name },
-          update: { name },
+          update: {},
         });
       }
     }

@@ -41,9 +41,9 @@ Next.js App Router, TypeScript, PostgreSQL and Prisma tabanlı QR menü uygulama
 
 Üretimde migration dosyalarını kaynak kontrolüne alın ve dağıtım sırasında `npm run db:deploy` kullanın; production veritabanında `migrate dev` çalıştırmayın.
 
-## İnternette kalıcı yayın (Render)
+## İnternetten ücretsiz erişim (Render + Neon)
 
-Render Blueprint ve yayın adımları [`RENDER.md`](./RENDER.md) dosyasındadır. Vercel alternatifi için [`DEPLOYMENT.md`](./DEPLOYMENT.md) dosyasına bakın. `render.yaml`, ücretli daima-açık web servisi ve Frankfurt PostgreSQL tanımlar; Render'da oluşturmayı hesap sahibi ve ödeme onayı gerektirir. Gizli anahtarları veya hesap parolalarını herkese açık paylaşmayın.
+Render Blueprint ve adımlar [`RENDER.md`](./RENDER.md) dosyasındadır. Ücretsiz Render web servisi boşta kalınca uykuya geçer; ilk istek yavaş olabilir, bu yüzden daima açık ticari hizmet değildir. Vercel alternatifi için [`DEPLOYMENT.md`](./DEPLOYMENT.md) dosyasına bakın. Gizli anahtarları veya hesap parolalarını herkese açık paylaşmayın.
 
 ## Güvenlik ve işletim
 
