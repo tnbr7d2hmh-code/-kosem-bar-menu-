@@ -10,6 +10,11 @@ export function getAdminPath() {
   return `/${key}`;
 }
 
+export function getAdminPathOrNull() {
+  const key = process.env.ADMIN_ROUTE_KEY;
+  return key && routeKeyPattern.test(key) ? `/${key}` : null;
+}
+
 export function requireAdminRouteKey(value: string) {
   const key = process.env.ADMIN_ROUTE_KEY;
   if (!key || !routeKeyPattern.test(key) || value !== key) notFound();

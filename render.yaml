@@ -8,6 +8,10 @@ services:
     startCommand: npm start
     healthCheckPath: /
     envVars:
+      - key: APP_URL
+        value: https://kosem-bar-menu.onrender.com
+      - key: ADMIN_ROUTE_KEY
+        sync: false
       - key: DATABASE_URL
         sync: false
       - key: DIRECT_URL

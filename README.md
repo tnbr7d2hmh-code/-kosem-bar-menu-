@@ -43,7 +43,7 @@ Next.js App Router, TypeScript, PostgreSQL and Prisma tabanlı QR menü uygulama
 
 ## Yayına alma
 
-Vercel + Supabase kurulumu ve test adımları [`DEPLOYMENT.md`](./DEPLOYMENT.md) dosyasındadır. Render alternatifi için [`RENDER.md`](./RENDER.md) dosyasına bakın. Gizli anahtarları veya hesap parolalarını herkese açık paylaşmayın.
+Mevcut production hedefi Render + Neon'dur; kurulum ve deploy adımları [`RENDER.md`](./RENDER.md) dosyasındadır. Vercel + Supabase alternatifi için [`DEPLOYMENT.md`](./DEPLOYMENT.md) dosyasına bakın. Gizli anahtarları veya hesap parolalarını herkese açık paylaşmayın.
 
 ## Güvenlik ve işletim
 

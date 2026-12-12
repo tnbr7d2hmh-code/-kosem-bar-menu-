@@ -1,20 +1,28 @@
-# Köşem Bar'ı ücretsiz Render + Neon ile yayımlama
+# Köşem Bar'ı Render + Neon ile yayımlama
 
-Projede `render.yaml` Blueprint'i vardır. Bu sürüm Render'ın Frankfurt bölgesindeki ücretsiz web servisini ve kullanıcının daha önce oluşturduğu Neon PostgreSQL veritabanını kullanır. Render servisi bir süre trafik almadığında uykuya geçer ve ilk ziyaretçi beklemek zorunda kalabilir; bu, daima açık ticari hizmet değildir. Ücretsiz plan koşulları sağlayıcı tarafından değiştirilebilir.
+Uygulama Render web servisi ve Neon PostgreSQL veritabanı kullanır. Mevcut servisi kullanıyorsanız yeni Blueprint oluşturarak ikinci servis açmayın; mevcut servisin **Environment** ayarlarını güncelleyin. Render servisi bir süre trafik almadığında uykuya geçebilir ve ilk ziyaretçi beklemek zorunda kalabilir.
 
+## Mevcut Render servisini yapılandırma
 
-## Hesap ve deploy
+1. Render Dashboard'da `kosem-bar-menu` servisini açın ve **Environment** bölümüne şu değerleri güvenli biçimde girin:
+   - `DATABASE_URL`: Neon pooled bağlantı adresi.
+   - `DIRECT_URL`: Neon doğrudan (pooled olmayan) bağlantı adresi.
+   - `APP_URL`: `https://kosem-bar-menu.onrender.com`
+   - `ADMIN_ROUTE_KEY`: en az 32 karakterli, URL-safe rastgele anahtar. Üretmek için PowerShell'de `node -p "require('node:crypto').randomBytes(32).toString('base64url')"` çalıştırın.
+   - `INITIAL_ADMIN_EMAIL` ve `INITIAL_ADMIN_PASSWORD`: yalnızca veritabanında ilk yönetici oluşturulacaksa gereklidir. Parola en az 12 karakterli ve benzersiz olmalıdır; seed mevcut yöneticinin parolasını değiştirmez.
+2. Bağlantı adreslerini GitHub'a, sohbete veya ekran görüntüsüne koymayın. Neon parolası daha önce paylaşılmış olabilirse Neon'da yenileyin ve Render'daki her iki bağlantı adresini de güncelleyin.
+3. Build Command şu olmalıdır: `npm ci && npm run db:deploy && npm run db:seed && npm run build`. Start Command `npm start`, Health Check Path `/` olmalıdır. Migration'lar veritabanı tablolarını oluşturur; seed başlangıç yöneticisini ve varsayılan kategorileri sağlar.
+4. Değişiklikleri kaydedip en son `main` commit'ini deploy edin. Environment değerleri kaydedilmeden deploy başlatmayın.
 
-1. Render'da GitHub ile giriş yapın ve `tnbr7d2hmh-code/-kosem-bar-menu-` özel deposuna erişim izni verin.
-2. Render Dashboard'da **New + → Blueprint** ile bu depoyu seçin; branch `main`, Blueprint dosyası `render.yaml` olmalı.
-3. Blueprint kurulumu dört Environment Variable değeri sorar:
-   - `DATABASE_URL`: Neon'daki pooled bağlantı adresi.
-   - `DIRECT_URL`: Neon'daki doğrudan (pooled olmayan) bağlantı adresi.
-   - `INITIAL_ADMIN_EMAIL`: yöneticinin e-postası.
-   - `INITIAL_ADMIN_PASSWORD`: yeni, güçlü ve en az 12 karakterli üretim parolası.
-   Bağlantı adreslerini Render'ın güvenli Environment Variable formuna doğrudan girin; GitHub'a, bu sohbete veya ekran görüntüsüne koymayın. İlk yönetici adı `admin` olur.
-4. Render'ın Blueprint özetinde web servisinin **Free** planda olduğunu ve ücretli veritabanı kaynağı oluşturulmadığını kontrol edin, sonra onaylayın. Build migration'ları uygular, ilk yöneticiyi/kategorileri oluşturur ve Next.js production build alır.
-5. Deploy bittiğinde `https://<servis-adı>.onrender.com` adresinden müşteri menüsünü; `/admin/login` yolundan yönetici girişini açın. `RENDER_EXTERNAL_URL` sitemap ve QR adreslerinde otomatik kullanılır.
+## Yayın sonrası kontrol
+
+- Müşteri menüsü `https://kosem-bar-menu.onrender.com/` adresindedir.
+- Yönetici girişi `https://kosem-bar-menu.onrender.com/<ADMIN_ROUTE_KEY>/login` adresindedir. `<ADMIN_ROUTE_KEY>` değerini kimseyle paylaşmayın. `/admin/login` doğru giriş adresi değildir.
+- Menüde ürünlerin görünmesi için production veritabanında ürün bulunmalıdır. Veritabanına ulaşılamazsa sayfa artık HTTP 500 yerine açıklayıcı bir uyarı gösterir; bu durumda Render loglarını ve `DATABASE_URL` ayarını kontrol edin.
+- Yönetici panelinde kategori/ürün ekleyip yenilemeden sonra veritabanında kaldığını doğrulayın. Ürün görseli yüklemek için ayrıca Supabase Storage bucket'ı, `SUPABASE_URL` ve `SUPABASE_SERVICE_ROLE_KEY` gerekir.
+- Neon ücretsiz planının depolama/bağlantı sınırlarını ve yedekleme politikasını kontrol edin; ücretsiz planı kritik tek kopya veri saklama çözümü saymayın.
+
+Render servisi uykudan uyanırken gecikme gösterebilir. Her zaman açık işletme hizmeti gerekirse Render web servisini ücretli plana yükseltin; önce güncel koşulları kontrol edin.
 
 ## Deploy sonrası
 

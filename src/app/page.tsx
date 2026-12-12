@@ -1,6 +1,6 @@
 import { MenuClient } from "@/components/MenuClient";
 import { prisma } from "@/lib/prisma";
-import { getAdminPath } from "@/lib/admin-path";
+import { getAdminPathOrNull } from "@/lib/admin-path";
 
 export const dynamic = "force-dynamic";
 
@@ -44,5 +44,5 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
   } catch {
     console.error("The customer menu could not load because the database is unavailable.");
   }
-  return <MenuClient adminPath={getAdminPath()} businessName={menu?.businessName ?? "Köşem Bar"} description={menu?.description ?? ""} logoUrl={menu?.logoUrl} contacts={menu?.contacts ?? {}} categories={menu?.categories ?? []} products={menu?.products ?? []} language={locale} tableToken={menu?.tableToken ?? null} closed={menu?.closed ?? false} connectionError={!menu} />;
+  return <MenuClient adminPath={getAdminPathOrNull()} businessName={menu?.businessName ?? "Köşem Bar"} description={menu?.description ?? ""} logoUrl={menu?.logoUrl} contacts={menu?.contacts ?? {}} categories={menu?.categories ?? []} products={menu?.products ?? []} language={locale} tableToken={menu?.tableToken ?? null} closed={menu?.closed ?? false} connectionError={!menu} />;
 }
