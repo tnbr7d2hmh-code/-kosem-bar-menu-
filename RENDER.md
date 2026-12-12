@@ -18,7 +18,7 @@ Uygulama Render web servisi ve Neon PostgreSQL veritabanı kullanır. Mevcut ser
 
 - Müşteri menüsü `https://kosem-bar-menu.onrender.com/` adresindedir.
 - Yönetici girişi `https://kosem-bar-menu.onrender.com/<ADMIN_ROUTE_KEY>/login` adresindedir. `<ADMIN_ROUTE_KEY>` değerini kimseyle paylaşmayın. `/admin/login` doğru giriş adresi değildir.
-- Menüde ürünlerin görünmesi için production veritabanında ürün bulunmalıdır. Veritabanına ulaşılamazsa sayfa artık HTTP 500 yerine açıklayıcı bir uyarı gösterir; bu durumda Render loglarını ve `DATABASE_URL` ayarını kontrol edin.
+- Veritabanı bağlantısı yoksa sayfa HTTP 500 yerine örnek ürün ve fiyatlarla demo menü gösterir. Demo kayıtları veritabanına kaydedilmez; gerçek menü için Render loglarını ve `DATABASE_URL` ayarını kontrol edin.
 - Yönetici panelinde kategori/ürün ekleyip yenilemeden sonra veritabanında kaldığını doğrulayın. Ürün görseli yüklemek için ayrıca Supabase Storage bucket'ı, `SUPABASE_URL` ve `SUPABASE_SERVICE_ROLE_KEY` gerekir.
 - Neon ücretsiz planının depolama/bağlantı sınırlarını ve yedekleme politikasını kontrol edin; ücretsiz planı kritik tek kopya veri saklama çözümü saymayın.
 
