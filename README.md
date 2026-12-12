@@ -2,6 +2,8 @@
 
 Next.js App Router, TypeScript, PostgreSQL and Prisma tabanlı QR menü uygulaması. Müşteri menüsü, yönetici girişi/oturum yönetimi, ürün-kategori CRUD, fiyat geçmişi, içerik-alerjen ilişkileri, masa servis çağrıları, QR PNG/SVG ve tarama sayıları PostgreSQL'de tutulur.
 
+Menü başlığındaki arka plan videosu [Pexels'ten](https://www.pexels.com/video/empty-cocktail-glasses-over-the-table-7084478/) alınmıştır ve `public/videos/bar-ambience.mp4` altında sunulur.
+
 > Ürün görseli yükleme Supabase Storage gerektirir; kurulum [`DEPLOYMENT.md`](./DEPLOYMENT.md) içindedir. İşletme logosu URL olarak ayarlanır. E-posta ile parola sıfırlama, tam personel/yetki yönetimi, kampanya zamanlama, yedekleme/geri yükleme, Excel içe/dışa aktarma ve gelişmiş analitik bu sürümde yoktur.
 
 ## Gereksinimler
